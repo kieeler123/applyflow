@@ -93,3 +93,16 @@ export const CLOSED_APPLICATION_STATUSES = [
   "rejected",
   "withdrawn",
 ] as const satisfies readonly ApplicationStatus[];
+
+/**
+ * AF-404-02-02: 지원 등록 및 수정 입력값 최대 길이
+ *
+ * 등록 폼, 서버 검증 함수, 단위 테스트에서
+ * 동일한 입력값 제한 기준을 사용한다.
+ */
+export const APPLICATION_FIELD_LIMITS = {
+  company_name: 200,
+  position: 200,
+  posting_url: 2048,
+  memo: 5000,
+} as const;
