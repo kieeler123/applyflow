@@ -18,6 +18,11 @@ import { createInitialApplicationState } from "@/lib/applications/form-state";
 
 import type { ApplicationCreateState } from "@/types/application";
 
+import {
+  validatePostingUrl,
+  validateDeadlineAt,
+} from "../lib/validations/application-create";
+
 /**
  * 테스트용 고정 제출 ID
  */
@@ -168,3 +173,402 @@ test("T-40: 폼 상태 변경 격리 확인", () => {
   assert.deepEqual(stateB.errors, {});
   assert.equal(stateB.values.submission_id, SUBMISSION_ID_B);
 });
+
+/**
+ * AF-404-03-03: 채용 공고 URL 검증 테스트
+ *
+ * 1. 정상 입력 및 정규화
+ * 2. 선택 입력값 처리
+ */
+
+test("T-41: 정상 HTTPS URL 허용", () => {
+  const result = validatePostingUrl("https://example.com/jobs/123");
+
+  assert.deepEqual(result, {
+    success: true,
+    value: "https://example.com/jobs/123",
+  });
+});
+
+test("T-42: 정상 HTTP URL 허용", () => {
+  const result = validatePostingUrl("http://example.com/jobs/123");
+
+  assert.deepEqual(result, {
+    success: true,
+    value: "http://example.com/jobs/123",
+  });
+});
+
+test("T-43: URL 앞뒤 공백 제거", () => {
+  const result = validatePostingUrl("  HTTPS://EXAMPLE.COM/jobs  ");
+
+  assert.deepEqual(result, {
+    success: true,
+    value: "HTTPS://EXAMPLE.COM/jobs",
+  });
+});
+
+test("T-44: 빈 문자열 null 정규화", () => {
+  assert.deepEqual(validatePostingUrl(""), {
+    success: true,
+    value: null,
+  });
+});
+
+test("T-45: 공백 문자열 null 정규화", () => {
+  assert.deepEqual(validatePostingUrl("   "), {
+    success: true,
+    value: null,
+  });
+});
+
+test("T-46: null 입력 허용", () => {
+  assert.deepEqual(validatePostingUrl(null), {
+    success: true,
+    value: null,
+  });
+});
+
+test("T-47: undefined 입력 허용", () => {
+  assert.deepEqual(validatePostingUrl(undefined), {
+    success: true,
+    value: null,
+  });
+});
+
+/**
+ * 3. 잘못된 자료형 및 URL 형식 검증
+ */
+
+test("T-48: 문자열이 아닌 URL 입력 거부", () => {
+  const invalidValues: unknown[] = [
+    123,
+    true,
+    false,
+    {},
+    [],
+    ["https://example.com"],
+  ];
+
+  for (const value of invalidValues) {
+    const result = validatePostingUrl(value);
+
+    assert.equal(result.success, false);
+  }
+});
+
+test("T-49: 프로토콜 없는 URL 거부", () => {
+  const invalidUrls = ["example.com", "www.example.com", "//example.com"];
+
+  for (const value of invalidUrls) {
+    assert.equal(
+      validatePostingUrl(value).success,
+      false,
+      `거부해야 하는 URL: ${value}`,
+    );
+  }
+});
+
+test("T-50: 모호한 URL 형식 거부", () => {
+  const invalidUrls = [
+    "https:example.com",
+    "https:/example.com",
+    "https:///example.com",
+    "https:////example.com",
+  ];
+
+  for (const value of invalidUrls) {
+    assert.equal(
+      validatePostingUrl(value).success,
+      false,
+      `거부해야 하는 URL: ${value}`,
+    );
+  }
+});
+
+test("T-51: FTP 프로토콜 거부", () => {
+  const result = validatePostingUrl("ftp://example.com");
+
+  assert.equal(result.success, false);
+});
+
+test("T-52: JavaScript 프로토콜 거부", () => {
+  const result = validatePostingUrl("javascript:alert(1)");
+
+  assert.equal(result.success, false);
+});
+
+test("T-53: URL 내부 공백 거부", () => {
+  const invalidUrls = [
+    "https://example.com/job list",
+    "https://exam ple.com",
+    "https://example.com/?q=job list",
+  ];
+
+  for (const value of invalidUrls) {
+    assert.equal(validatePostingUrl(value).success, false);
+  }
+});
+
+test("T-54: URL 내부 제어 문자 거부", () => {
+  const invalidUrls = [
+    "https://example.com/job\tlist",
+    "https://example.com/job\nlist",
+    "https://example.com/job\rlist",
+    "https://example.com/job\u0000list",
+    "https://example.com/job\u007flist",
+  ];
+
+  for (const value of invalidUrls) {
+    assert.equal(validatePostingUrl(value).success, false);
+  }
+});
+
+test("T-55: 역슬래시 포함 URL 거부", () => {
+  const invalidUrls = ["https:\\example.com", "https://example.com\\jobs"];
+
+  for (const value of invalidUrls) {
+    assert.equal(validatePostingUrl(value).success, false);
+  }
+});
+
+test("T-56: 인증정보 포함 URL 거부", () => {
+  const invalidUrls = [
+    "https://user@example.com",
+    "https://user:password@example.com",
+    "https://:password@example.com",
+    "https://@example.com",
+  ];
+
+  for (const value of invalidUrls) {
+    assert.equal(
+      validatePostingUrl(value).success,
+      false,
+      `거부해야 하는 URL: ${value}`,
+    );
+  }
+});
+
+test("T-57: 잘못된 호스트 및 URL 거부", () => {
+  const invalidUrls = [
+    "https://",
+    "https:///jobs",
+    "https://?query=jobs",
+    "https://#jobs",
+    "https://[invalid]",
+    "https://example.com:99999",
+  ];
+
+  for (const value of invalidUrls) {
+    assert.equal(
+      validatePostingUrl(value).success,
+      false,
+      `거부해야 하는 URL: ${value}`,
+    );
+  }
+});
+
+/**
+ * 4. URL 최대 길이 경계값 검증
+ *
+ * 지정된 전체 길이의 테스트용 URL을 생성한다.
+ */
+function createTestUrl(length: number): string {
+  const baseUrl = "https://example.com/";
+
+  return baseUrl + "a".repeat(length - baseUrl.length);
+}
+
+test("T-58: 최대 길이보다 1자 작은 URL 허용", () => {
+  const maxLength = APPLICATION_FIELD_LIMITS.posting_url;
+
+  const value = createTestUrl(maxLength - 1);
+
+  assert.equal(value.length, maxLength - 1);
+
+  assert.deepEqual(validatePostingUrl(value), {
+    success: true,
+    value,
+  });
+});
+
+test("T-59: 최대 길이와 동일한 URL 허용", () => {
+  const maxLength = APPLICATION_FIELD_LIMITS.posting_url;
+
+  const value = createTestUrl(maxLength);
+
+  assert.equal(value.length, maxLength);
+
+  assert.deepEqual(validatePostingUrl(value), {
+    success: true,
+    value,
+  });
+});
+
+test("T-60: 최대 길이를 초과한 URL 거부", () => {
+  const maxLength = APPLICATION_FIELD_LIMITS.posting_url;
+
+  const value = createTestUrl(maxLength + 1);
+
+  assert.equal(value.length, maxLength + 1);
+
+  const result = validatePostingUrl(value);
+
+  assert.equal(result.success, false);
+});
+
+// =================================
+// AF-404-03-04: 마감일시 검증 테스트
+// =================================
+
+// T-61. null 입력 검사
+test("T-61: 마감일시가 null이면 null을 반환한다", () => {
+  assert.deepEqual(validateDeadlineAt(null), {
+    success: true,
+    value: null,
+  });
+});
+
+// T-62. undefined 입력 검사
+test("T-62: 마감일시가 undefined이면 null을 반환한다", () => {
+  assert.deepEqual(validateDeadlineAt(undefined), {
+    success: true,
+    value: null,
+  });
+});
+
+// T-63. 빈 문자열 입력 검사
+test("T-63: 마감일시가 빈 문자열이면 null을 반환한다", () => {
+  assert.deepEqual(validateDeadlineAt(""), {
+    success: true,
+    value: null,
+  });
+});
+
+// T-64. 공백 문자열 입력 검사
+test("T-64: 마감일시가 공백 문자열이면 null을 반환한다", () => {
+  assert.deepEqual(validateDeadlineAt("   "), {
+    success: true,
+    value: null,
+  });
+});
+
+// T-65. 잘못된 자료형 검사
+test("T-65: 마감일시가 문자열이 아니면 거부한다", () => {
+  const invalidValues = [123, true, false, {}, [], ["2026-12-31"]];
+
+  for (const value of invalidValues) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: "마감일시는 문자열이어야 합니다.",
+    });
+  }
+});
+
+// =================================
+// 날짜·시간 형식 검증
+// T-66 ~ T-71
+// =================================
+
+// T-66. 정상적인 날짜·시간 형식 허용
+test("T-66: 정상적인 날짜·시간 형식을 허용한다", () => {
+  assert.deepEqual(validateDeadlineAt("2026-12-31T12:30Z"), {
+    success: true,
+    value: "2026-12-31T12:30:00.000Z",
+  });
+});
+
+// TODO 1.
+// T-67: 일반 문자열 거부
+
+//
+// 입력값:
+// "invalid"
+// "abc"
+//
+// 배열과 for...of 사용
+// 기대 결과: 형식 오류
+
+test("T-67: 일반 문자열 거부", () => {
+  const invalidValues = ["invalid", "abc"];
+
+  for (const value of invalidValues) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: "올바른 마감일시 형식을 입력해 주세요.",
+    });
+  }
+});
+
+// TODO 2.
+// T-68: 날짜만 있는 입력 거부
+//
+// 입력값:
+// "2026-12-31"
+//
+// 기대 결과: 형식 오류
+
+test("T-68: 날짜만 있는 입력 거부", () => {
+  const invalidValues = ["invalid", "abc"];
+
+  for (const value of invalidValues) {
+    const actual = validateDeadlineAt(value);
+
+    const expected = {
+      success: false,
+      error: "올바른 마감일시 형식을 입력해 주세요.",
+    };
+
+    assert.deepEqual(actual, expected);
+  }
+});
+
+// TODO 3.
+// T-69: 시간대 없는 입력 거부
+//
+// 입력값:
+// "2026-12-31T12:30"
+// "2026-12-31T12:30:00"
+//
+// 배열과 for...of 사용
+// 기대 결과: 형식 오류
+
+test("T-69: 시간대 없는 입력 거부", () => {
+  const invalidValues = ["invalid", "abc"];
+
+  for (const value of invalidValues) {
+    const actual = validateDeadlineAt(value);
+
+    const expected = {
+      success: false,
+      error: "올바른 마감일시 형식을 입력해 주세요.",
+    };
+
+    assert.deepEqual(actual, expected);
+  }
+});
+
+// TODO 4.
+// T-70: 잘못된 구분자 및 자릿수 거부
+//
+// 입력값:
+// "2026/12/31T12:30Z"
+// "2026-12-31 12:30Z"
+// "2026-1-01T12:30Z"
+// "2026-12-1T12:30Z"
+// "2026-12-31T1:30Z"
+//
+// 배열과 for...of 사용
+// 기대 결과: 형식 오류
+
+// TODO 5.
+// T-71: 잘못된 소수 초 및 오프셋 형식 거부
+//
+// 입력값:
+// "2026-12-31T12:30:00.Z"
+// "2026-12-31T12:30:00.1234Z"
+// "2026-12-31T12:30+0900"
+// "2026-12-31T12:30+9:00"
+//
+// 배열과 for...of 사용
+// 기대 결과: 형식 오류

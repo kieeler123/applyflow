@@ -1,0 +1,565 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ApplyFlow Day 05</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#172536;font:16px/1.7 system-ui,sans-serif}header,main{max-width:960px;margin:auto;padding:24px}header{position:sticky;top:0;background:#f5f7fa;border-bottom:1px solid #d9e0e8}article{background:white;border:1px solid #d9e0e8;border-radius:12px;padding:24px;margin:16px 0}pre{background:#142336;color:white;padding:16px;border-radius:8px;overflow:auto}summary{cursor:pointer;color:#1758a2;font-weight:bold}button{padding:8px 12px;border:1px solid #aebccc;border-radius:6px;background:white;cursor:pointer}button[aria-pressed=true]{background:#1758a2;color:white}h1{font-size:1.6rem}h2{font-size:1.2rem}code{overflow-wrap:anywhere}blockquote{border-left:3px solid #aebccc;padding-left:12px;margin-left:0} [hidden]{display:none!important}</style><header><h1>ApplyFlow — Day 05</h1><p>2026-12-22 · 66 / 67 PASS · T-67 pending</p><nav aria-label="Language"><button data-lang="KO" aria-pressed="true">한국어</button> <button data-lang="JA" aria-pressed="false">日本語</button> <button data-lang="EN" aria-pressed="false">English</button></nav></header><main><section data-section="KO"><article><h1>ApplyFlow Day 05 — URL 및 마감일시 검증 — 개발 일지</h1>
+<blockquote>
+<p>기록일: 2026-12-22 (12월 21~22일 작업). 상태: 부분 완료. Windows PowerShell, H:\applyflow, main, Next.js 16.4.6, TypeScript, Supabase.
+공유된 대화와 터미널 출력 기준. 예제는 재실행하지 않았다.</p>
+</blockquote>
+<h2>1. 기존 기반 및 작업 범위</h2>
+<p>시작 커밋 <code>332eb34</code> (main, origin/main), 작업 트리 clean. Day 04 필수 회사명·직무 검증 및 폼 상태 기반을 이어서 작업했다. 시작 테스트 40/40. AF-404-03-03 URL, AF-404-03-04 마감일시가 이번 범위다.</p>
+<h2>2. URL 검증</h2>
+<p>기존 <code>validatePostingUrl</code> 구현을 확인하고 T-41~60을 추가했다. null/undefined/빈 문자열은 null, 문자열은 trim 후 최대 2048자, HTTP/HTTPS 절대 URL만 허용한다. 내부 공백·제어문자·역슬래시·인증정보·잘못된 호스트를 거부한다. 원본 정규화 문자열을 반환한다. 2047/2048/2049 경계 검사 완료. <code>https://example.com/</code> 길이는 20, 2048까지 추가할 길이는 2028이다. 처음 보조 함수만 추가했을 때 unused 경고가 있었고 T-58~60 추가 후 해소됐다.</p>
+<h2>3. 마감일시 검증</h2>
+<p>Supabase <code>public.applications.deadline_at</code>: timestamptz, nullable YES, default NULL, precision 6. 첫 SQL 조회는 연결 시간 초과, 재시도 성공. 원인은 확정되지 않았다. 로컬 SQL 파일 및 supabase 폴더 없음. 기존 목록 formatDate는 Asia/Seoul 표시를 유지했다. 서버 정책: 명시적 시간대 필수, 과거 날짜 허용, 연도 1~9999, 오프셋 ±14:00, 소수 초 1~3자리, UTC ISO 반환. 이는 앱 정책이며 DB 자체의 제한이 아니다. <code>isLeapYear</code>, <code>getDaysInMonth</code>, <code>validateDeadlineAt</code>을 추가했다. nullish → 자료형 → trim → 정규식 → 달력 → 시간 → 오프셋 → Date 유효성 및 UTC 연도 → ISO 반환 순서다.</p>
+<h2>4. 오류 분석 및 수정</h2>
+<p>윤년 <code>% 0</code>은 NaN이므로 <code>year % 400 === 0</code> 등으로 수정. 월 검사에서 year와 month 혼동, 독립 표현식 결과 미사용으로 9개 중 8개 오류 발생 후 수정(9/9). <code>typeof value === null</code>, <code>|| undefined</code>, <code>.trim</code> 참조를 실제 비교 및 호출로 수정. <code>pattern.exec(typeof normalized)</code>는 문자열 &quot;string&quot;을 검사하므로 <code>pattern.exec(normalized)</code>로 수정; 저장 파일에서 재발 확인 후 재수정. 시·분·초 경계의 &lt;=/&gt;= 오류와 초 기본값 NaN, 중복된 이전 코드 및 return 제거. 오프셋 범위 OR/AND 오류, UTC 연도 범위 AND 오류 수정. T-63 배열/문자열 혼동, T-64 공백 누락, T-65 함수 호출 및 test 범위 누락 수정. T-67은 정상 날짜 반환과 오류 기대값 불일치; 실제 테스트 소스 미확인으로 원인 추정만 가능.</p>
+<h2>5. 실행 증거</h2>
+<p>URL 단계 60/60, 폼 35/35, TS/ESLint/diff check 0. 달력 12/12, 시간 및 달력 회귀 23/23, 오프셋/소수 초 20/20, UTC 8/8 + 연도 4/4 + 선택 입력 4/4. UTC 8개 종료 코드 미표시. T-61~65 추가 후 폼 40/40 (517.299ms), 전체 65/65 (413.8164ms), TS/ESLint 0. 최종 T-66 성공, T-67 실패: 폼 41/42 (431.7834ms), 전체 66/67 (380.8396ms), 둘 다 exit 1. T-68~71 미등록. 최종 수정 후 재실행, 빌드, 커밋은 확인되지 않았다.</p>
+<h2>6. 미완료 및 학습 방식 조정</h2>
+<p>피로와 일본어 병행 부담으로 여기서 종료하기로 했다. 100개 테스트는 제안 목표이지 필수 아님. 다음 시작은 T-67 수정 및 회귀 검사. 이후 필요한 날짜 검증 테스트만 추가하고 상태·메모·submission_id 및 통합 검증으로 진행. DB INSERT, 동시 제출, RLS 실제 쓰기 검증 미완료. Supabase 할당량 경고 미해결. 하루 한 분야 2~3시간 목표, 피곤하면 축소/휴식. ApplyFlow는 구현 중심, 이론과 코딩테스트는 필요한 경우만; 디자인 학습은 별도 날짜에 진행. 지속성이 우선이다.</p>
+<h2>Git / files</h2>
+<ul>
+<li><code>lib/validations/application-create.ts</code></li>
+<li><code>tests/application-form.test.ts</code></li>
+<li><code>app/app/applications/page.tsx</code> (read only)</li>
+<li><code>types/application.ts</code> (read only)</li>
+</ul>
+</article><article><h1>ApplyFlow Day 05 — URL 및 마감일시 검증 — 작업계획서</h1>
+<blockquote>
+<p>기록일: 2026-12-22 (12월 21~22일 작업). 상태: 부분 완료. Windows PowerShell, H:\applyflow, main, Next.js 16.4.6, TypeScript, Supabase.</p>
+</blockquote>
+<ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-03 / T-41–60</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-04 / validateDeadlineAt / manual checks</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>T-61–66</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-67 / regression</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-68–100 (optional scope review)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>status / memo / submission_id / integrated validation</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>INSERT / concurrency / write RLS / build / commit</li>
+</ul>
+<h2>다음 작업 (새로운 필수 학습 과제 아님)</h2>
+<p>피로와 일본어 병행 부담으로 여기서 종료하기로 했다. 100개 테스트는 제안 목표이지 필수 아님. 다음 시작은 T-67 수정 및 회귀 검사. 이후 필요한 날짜 검증 테스트만 추가하고 상태·메모·submission_id 및 통합 검증으로 진행. DB INSERT, 동시 제출, RLS 실제 쓰기 검증 미완료. Supabase 할당량 경고 미해결. 하루 한 분야 2~3시간 목표, 피곤하면 축소/휴식. ApplyFlow는 구현 중심, 이론과 코딩테스트는 필요한 경우만; 디자인 학습은 별도 날짜에 진행. 지속성이 우선이다.</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+<pre><code class="language-powershell">npx tsx --test tests/*.test.ts
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npx tsc --noEmit
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npm run lint
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+git diff --check
+git status --short
+</code></pre>
+<p>검증 완료 조건: 전체 67/67, 정적 검사 종료 코드 0. 이후 필요한 테스트만 추가.</p>
+</article><article><h1>ApplyFlow Day 05 — URL 및 마감일시 검증 — 문제·정답·해설</h1>
+<blockquote>
+<p>실제 학습 오류를 복습하는 선택 자료. 추가 시험이나 채점은 요구하지 않는다.</p>
+</blockquote>
+<h2>D5-01. 윤년 조건은?</h2>
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+<h2>D5-02. 정규식에 전달할 값은?</h2>
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+<h2>D5-03. 초가 생략되면?</h2>
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+<h2>D5-04. 허용 범위 밖의 시간은?</h2>
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+<h2>D5-05. 14시간 오프셋 제한은?</h2>
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+<h2>D5-06. UTC 연도 범위 밖은?</h2>
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+<h2>D5-07. Invalid Date 검사 방법은?</h2>
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+<h2>D5-08. 검증 함수 반환값 비교는?</h2>
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+<h2>T-67</h2>
+<p>윤년 <code>% 0</code>은 NaN이므로 <code>year % 400 === 0</code> 등으로 수정. 월 검사에서 year와 month 혼동, 독립 표현식 결과 미사용으로 9개 중 8개 오류 발생 후 수정(9/9). <code>typeof value === null</code>, <code>|| undefined</code>, <code>.trim</code> 참조를 실제 비교 및 호출로 수정. <code>pattern.exec(typeof normalized)</code>는 문자열 &quot;string&quot;을 검사하므로 <code>pattern.exec(normalized)</code>로 수정; 저장 파일에서 재발 확인 후 재수정. 시·분·초 경계의 &lt;=/&gt;= 오류와 초 기본값 NaN, 중복된 이전 코드 및 return 제거. 오프셋 범위 OR/AND 오류, UTC 연도 범위 AND 오류 수정. T-63 배열/문자열 혼동, T-64 공백 누락, T-65 함수 호출 및 test 범위 누락 수정. T-67은 정상 날짜 반환과 오류 기대값 불일치; 실제 테스트 소스 미확인으로 원인 추정만 가능.</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</article><article><h1>ApplyFlow Day 05 — URL 및 마감일시 검증 — 코딩테스트 복습</h1>
+<blockquote>
+<p>실제 학습 오류를 복습하는 선택 자료. 추가 시험이나 채점은 요구하지 않는다.</p>
+</blockquote>
+<h2>D5-01. 윤년 조건은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+</details>
+
+<h2>D5-02. 정규식에 전달할 값은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+</details>
+
+<h2>D5-03. 초가 생략되면?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+</details>
+
+<h2>D5-04. 허용 범위 밖의 시간은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+</details>
+
+<h2>D5-05. 14시간 오프셋 제한은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+</details>
+
+<h2>D5-06. UTC 연도 범위 밖은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+</details>
+
+<h2>D5-07. Invalid Date 검사 방법은?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+</details>
+
+<h2>D5-08. 검증 함수 반환값 비교는?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+</details>
+
+<h2>T-67</h2>
+<p>다음 작업 (새로운 필수 학습 과제 아님)</p>
+<details><summary>복습용 예제 답안</summary>
+
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</details>
+
+</article></section><section data-section="JA" hidden><article><h1>ApplyFlow Day 05 — URLと応募締切日時の検証 — 開発日誌</h1>
+<blockquote>
+<p>記録日：2026-12-22（12月21〜22日の作業）。一部完了。Windows PowerShell、H:\applyflow、main、Next.js 16.4.6、TypeScript、Supabase。
+共有された会話と端末出力に基づく。例は再実行していない。</p>
+</blockquote>
+<h2>1. 既存基盤と作業範囲</h2>
+<p>開始時のコミットは <code>332eb34</code>（main, origin/main）、作業ツリーは clean。Day 04 の企業名・職種の必須検証とフォーム基盤を引き継いだ。開始時40/40。対象は AF-404-03-03 URL と AF-404-03-04 締切日時。</p>
+<h2>2. URL検証</h2>
+<p>既存の <code>validatePostingUrl</code> を確認し、T-41〜60を追加。null/undefined/空文字列は null、trim 後2048文字以内、HTTP/HTTPS の絶対URLのみ許可。内部空白、制御文字、バックスラッシュ、認証情報、不正ホストを拒否し、正規化した元文字列を返す。2047/2048/2049文字を検証。<code>https://example.com/</code> は20文字、追加可能な長さは2028文字。補助関数のみ追加した時の未使用警告は T-58〜60追加後に解消。</p>
+<h2>3. 締切日時検証</h2>
+<p>Supabase <code>public.applications.deadline_at</code> は timestamptz、NULL可、デフォルトNULL、精度6。最初のSQL照会は接続タイムアウト、再試行成功。原因は未確定。ローカルSQLファイルとsupabaseフォルダなし。既存の formatDate は Asia/Seoul 表示を維持。明示的タイムゾーン必須、過去日付許可、年1〜9999、オフセット±14:00、小数秒1〜3桁、UTC ISO出力というアプリ方針を採用（DB固有の制約ではない）。<code>isLeapYear</code>、<code>getDaysInMonth</code>、<code>validateDeadlineAt</code> を追加。nullish→型→trim→正規表現→暦→時刻→オフセット→DateとUTC年→ISO。</p>
+<h2>4. 不具合と修正</h2>
+<p>閏年の <code>% 0</code> はNaNなので <code>year % 400 === 0</code> 等に修正。year/monthの混同と式の結果未使用で月日数9件中8件不一致、修正後9/9。typeofとnullの比較、<code>|| undefined</code>、trimの未呼び出しを修正。<code>pattern.exec(typeof normalized)</code> は &quot;string&quot; を検査するため実値に変更し、保存ファイルでの再発も修正。時分秒の境界、秒のNaN、重複コードとreturnを修正。オフセットとUTC年のAND/ORを修正。T-63の配列、T-64の空白、T-65の関数呼び出しとtest範囲を修正。T-67は正常日時の戻り値とエラー期待値が不一致。実ソース未確認のため原因は推定。</p>
+<h2>5. 実行結果</h2>
+<p>URL段階60/60、フォーム35/35、TS/ESLint/diff check 0。暦12/12、時刻と暦の回帰23/23、オフセットと小数秒20/20、UTC8/8＋年境界4/4＋任意入力4/4。UTC8件の終了コードは未表示。T-61〜65追加後フォーム40/40 (517.299ms)、全体65/65 (413.8164ms)、TS/ESLint 0。最終T-66成功、T-67失敗：フォーム41/42 (431.7834ms)、全体66/67 (380.8396ms)、両方exit 1。T-68〜71未登録。修正後再実行、ビルド、コミット未確認。</p>
+<h2>6. 未完了事項と学習方針</h2>
+<p>疲労と日本語学習の負担からここで終了。100テストは提案目標で必須ではない。次回はT-67修正と回帰確認から再開。必要な日時テストのみ追加し、ステータス・メモ・submission_id・統合検証へ。DB INSERT、同時送信、書き込みRLSは未検証。Supabase割当量警告未解決。1日1分野2〜3時間を目標に、疲労時は短縮・休息。ApplyFlowは実装中心、理論とコーディング問題は必要時のみ。デザイン学習は別日にし、継続性を優先する。</p>
+<h2>Git / files</h2>
+<ul>
+<li><code>lib/validations/application-create.ts</code></li>
+<li><code>tests/application-form.test.ts</code></li>
+<li><code>app/app/applications/page.tsx</code> (read only)</li>
+<li><code>types/application.ts</code> (read only)</li>
+</ul>
+</article><article><h1>ApplyFlow Day 05 — URLと応募締切日時の検証 — 作業計画書</h1>
+<blockquote>
+<p>記録日：2026-12-22（12月21〜22日の作業）。一部完了。Windows PowerShell、H:\applyflow、main、Next.js 16.4.6、TypeScript、Supabase。</p>
+</blockquote>
+<ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-03 / T-41–60</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-04 / validateDeadlineAt / manual checks</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>T-61–66</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-67 / regression</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-68–100 (optional scope review)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>status / memo / submission_id / integrated validation</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>INSERT / concurrency / write RLS / build / commit</li>
+</ul>
+<h2>次回作業（新規必須課題ではない）</h2>
+<p>疲労と日本語学習の負担からここで終了。100テストは提案目標で必須ではない。次回はT-67修正と回帰確認から再開。必要な日時テストのみ追加し、ステータス・メモ・submission_id・統合検証へ。DB INSERT、同時送信、書き込みRLSは未検証。Supabase割当量警告未解決。1日1分野2〜3時間を目標に、疲労時は短縮・休息。ApplyFlowは実装中心、理論とコーディング問題は必要時のみ。デザイン学習は別日にし、継続性を優先する。</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+<pre><code class="language-powershell">npx tsx --test tests/*.test.ts
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npx tsc --noEmit
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npm run lint
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+git diff --check
+git status --short
+</code></pre>
+<p>完了条件：全体67/67、静的検査終了コード0。その後は必要なテストのみ追加。</p>
+</article><article><h1>ApplyFlow Day 05 — URLと応募締切日時の検証 — 問題・解答・解説</h1>
+<blockquote>
+<p>実際の誤りを復習する任意資料。追加試験や採点は不要。</p>
+</blockquote>
+<h2>D5-01. 閏年の条件は？</h2>
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+<h2>D5-02. 正規表現に渡す値は？</h2>
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+<h2>D5-03. 秒が省略された場合は？</h2>
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+<h2>D5-04. 時刻の範囲外条件は？</h2>
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+<h2>D5-05. 14時間オフセットの制限は？</h2>
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+<h2>D5-06. UTC年の範囲外条件は？</h2>
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+<h2>D5-07. Invalid Date の検査方法は？</h2>
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+<h2>D5-08. 検証関数の戻り値を比較するには？</h2>
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+<h2>T-67</h2>
+<p>閏年の <code>% 0</code> はNaNなので <code>year % 400 === 0</code> 等に修正。year/monthの混同と式の結果未使用で月日数9件中8件不一致、修正後9/9。typeofとnullの比較、<code>|| undefined</code>、trimの未呼び出しを修正。<code>pattern.exec(typeof normalized)</code> は &quot;string&quot; を検査するため実値に変更し、保存ファイルでの再発も修正。時分秒の境界、秒のNaN、重複コードとreturnを修正。オフセットとUTC年のAND/ORを修正。T-63の配列、T-64の空白、T-65の関数呼び出しとtest範囲を修正。T-67は正常日時の戻り値とエラー期待値が不一致。実ソース未確認のため原因は推定。</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</article><article><h1>ApplyFlow Day 05 — URLと応募締切日時の検証 — コーディング復習</h1>
+<blockquote>
+<p>実際の誤りを復習する任意資料。追加試験や採点は不要。</p>
+</blockquote>
+<h2>D5-01. 閏年の条件は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+</details>
+
+<h2>D5-02. 正規表現に渡す値は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+</details>
+
+<h2>D5-03. 秒が省略された場合は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+</details>
+
+<h2>D5-04. 時刻の範囲外条件は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+</details>
+
+<h2>D5-05. 14時間オフセットの制限は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+</details>
+
+<h2>D5-06. UTC年の範囲外条件は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+</details>
+
+<h2>D5-07. Invalid Date の検査方法は？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+</details>
+
+<h2>D5-08. 検証関数の戻り値を比較するには？</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+</details>
+
+<h2>T-67</h2>
+<p>次回作業（新規必須課題ではない）</p>
+<details><summary>復習用解答例</summary>
+
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</details>
+
+</article></section><section data-section="EN" hidden><article><h1>ApplyFlow Day 05 — URL and deadline validation — Development Journal</h1>
+<blockquote>
+<p>Recorded: 2026-12-22 (work on Dec 21–22). PARTIALLY COMPLETE. Windows PowerShell, H:\applyflow, main, Next.js 16.4.6, TypeScript, Supabase.
+Based on shared conversation and terminal output. Examples have not been rerun.</p>
+</blockquote>
+<h2>1. Baseline and scope</h2>
+<p>Baseline commit <code>332eb34</code> (main, origin/main), clean working tree. Continued Day 04 required company/position validation and form foundation. Initial tests 40/40. Scope: AF-404-03-03 URL and AF-404-03-04 deadline.</p>
+<h2>2. URL validation</h2>
+<p>Reviewed existing <code>validatePostingUrl</code> and added T-41–60. Nullish and blank values become null; trimmed strings up to 2048 characters must be absolute HTTP/HTTPS URLs. Reject internal whitespace, controls, backslashes, credentials and invalid hosts. Return the normalized original string. Tested 2047/2048/2049 lengths. Base <code>https://example.com/</code> has 20 characters, leaving 2028 at the limit. Unused helper warning resolved after adding T-58–60.</p>
+<h2>3. Deadline validation</h2>
+<p>Supabase <code>public.applications.deadline_at</code>: timestamptz, nullable YES, default NULL, precision 6. First SQL query timed out; retry succeeded, cause unknown. No local SQL files or supabase directory found. Existing formatDate retains Asia/Seoul display. App policy: explicit timezone, past dates allowed, years 1–9999, offsets ±14:00, fractional seconds 1–3 digits, UTC ISO output; these are not inherent DB limits. Added <code>isLeapYear</code>, <code>getDaysInMonth</code>, <code>validateDeadlineAt</code>. Flow: nullish → type → trim → regex → calendar → time → offset → Date validity and UTC year → ISO.</p>
+<h2>4. Debugging and corrections</h2>
+<p>Fixed leap-year <code>% 0</code> (NaN) to divisibility checks. Month helper confused year/month and discarded expression results; 8 of 9 outputs wrong, corrected to 9/9. Fixed typeof/null comparisons, <code>|| undefined</code>, and uncalled trim. <code>pattern.exec(typeof normalized)</code> tested &quot;string&quot; rather than the input; fixed and rechecked saved source after recurrence. Corrected inclusive time rejection, missing seconds NaN, duplicate blocks and returns. Fixed AND/OR in offset and UTC year bounds. Corrected T-63 array vs string, T-64 missing spaces, T-65 missing function call and test scope. T-67 returned a valid timestamp while expecting an error; exact source not inspected, so cause remains provisional.</p>
+<h2>5. Execution evidence</h2>
+<p>URL stage 60/60, form 35/35, TS/ESLint/diff check 0. Calendar 12/12, time/calendar regression 23/23, offsets/fractions 20/20, UTC 8/8 + year bounds 4/4 + optional 4/4. UTC eight-case exit code not displayed. After T-61–65: form 40/40 (517.299ms), total 65/65 (413.8164ms), TS/ESLint 0. Final T-66 passed, T-67 failed: form 41/42 (431.7834ms), total 66/67 (380.8396ms), both exit 1. T-68–71 not registered. No verified post-fix run, build or commit.</p>
+<h2>6. Open work and learning approach</h2>
+<p>Stopped due to fatigue and concurrent Japanese study. The 100-test target was a suggestion, not a requirement. Resume at T-67 and regression checks. Add only useful deadline coverage, then status, memo, submission_id and integrated validation. DB INSERT, concurrent submission and write RLS remain unverified. Supabase quota warning unresolved. Aim for one subject per day, 2–3 hours, reduced workload or rest when tired. ApplyFlow becomes implementation-first; theory and coding exercises only as needed. Design study on separate days. Prioritize continuity.</p>
+<h2>Git / files</h2>
+<ul>
+<li><code>lib/validations/application-create.ts</code></li>
+<li><code>tests/application-form.test.ts</code></li>
+<li><code>app/app/applications/page.tsx</code> (read only)</li>
+<li><code>types/application.ts</code> (read only)</li>
+</ul>
+</article><article><h1>ApplyFlow Day 05 — URL and deadline validation — Development Plan</h1>
+<blockquote>
+<p>Recorded: 2026-12-22 (work on Dec 21–22). PARTIALLY COMPLETE. Windows PowerShell, H:\applyflow, main, Next.js 16.4.6, TypeScript, Supabase.</p>
+</blockquote>
+<ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-03 / T-41–60</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>AF-404-03-04 / validateDeadlineAt / manual checks</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled checked/>T-61–66</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-67 / regression</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>T-68–100 (optional scope review)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>status / memo / submission_id / integrated validation</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/>INSERT / concurrency / write RLS / build / commit</li>
+</ul>
+<h2>Next work (not a new mandatory exercise)</h2>
+<p>Stopped due to fatigue and concurrent Japanese study. The 100-test target was a suggestion, not a requirement. Resume at T-67 and regression checks. Add only useful deadline coverage, then status, memo, submission_id and integrated validation. DB INSERT, concurrent submission and write RLS remain unverified. Supabase quota warning unresolved. Aim for one subject per day, 2–3 hours, reduced workload or rest when tired. ApplyFlow becomes implementation-first; theory and coding exercises only as needed. Design study on separate days. Prioritize continuity.</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+<pre><code class="language-powershell">npx tsx --test tests/*.test.ts
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npx tsc --noEmit
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+npm run lint
+Write-Host &quot;Exit Code: $LASTEXITCODE&quot;
+git diff --check
+git status --short
+</code></pre>
+<p>Completion target: 67/67 and static checks exit 0. Add further tests only as needed.</p>
+</article><article><h1>ApplyFlow Day 05 — URL and deadline validation — Questions, Answers and Explanations</h1>
+<blockquote>
+<p>Optional review of actual mistakes; no additional exam or grading required.</p>
+</blockquote>
+<h2>D5-01. What is the leap-year rule?</h2>
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+<h2>D5-02. What should the regex receive?</h2>
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+<h2>D5-03. How to default omitted seconds?</h2>
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+<h2>D5-04. How to reject out-of-range hours?</h2>
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+<h2>D5-05. How to enforce the 14-hour offset boundary?</h2>
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+<h2>D5-06. How to reject out-of-range UTC years?</h2>
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+<h2>D5-07. How to detect Invalid Date?</h2>
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+<h2>D5-08. How to compare the validator result?</h2>
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+<h2>T-67</h2>
+<p>Fixed leap-year <code>% 0</code> (NaN) to divisibility checks. Month helper confused year/month and discarded expression results; 8 of 9 outputs wrong, corrected to 9/9. Fixed typeof/null comparisons, <code>|| undefined</code>, and uncalled trim. <code>pattern.exec(typeof normalized)</code> tested &quot;string&quot; rather than the input; fixed and rechecked saved source after recurrence. Corrected inclusive time rejection, missing seconds NaN, duplicate blocks and returns. Fixed AND/OR in offset and UTC year bounds. Corrected T-63 array vs string, T-64 missing spaces, T-65 missing function call and test scope. T-67 returned a valid timestamp while expecting an error; exact source not inspected, so cause remains provisional.</p>
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</article><article><h1>ApplyFlow Day 05 — URL and deadline validation — Coding Review</h1>
+<blockquote>
+<p>Optional review of actual mistakes; no additional exam or grading required.</p>
+</blockquote>
+<h2>D5-01. What is the leap-year rule?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">year % 400 === 0 || (year % 4 === 0 &amp;&amp; year % 100 !== 0)
+</code></pre>
+</details>
+
+<h2>D5-02. What should the regex receive?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">pattern.exec(normalized)
+</code></pre>
+</details>
+
+<h2>D5-03. How to default omitted seconds?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">Number(match[6] ?? &quot;0&quot;)
+</code></pre>
+</details>
+
+<h2>D5-04. How to reject out-of-range hours?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">hours &lt; 0 || hours &gt; 23
+</code></pre>
+</details>
+
+<h2>D5-05. How to enforce the 14-hour offset boundary?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">offsetHours === 14 &amp;&amp; offsetMinutes !== 0
+</code></pre>
+</details>
+
+<h2>D5-06. How to reject out-of-range UTC years?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">utcYear &lt; 1 || utcYear &gt; 9999
+</code></pre>
+</details>
+
+<h2>D5-07. How to detect Invalid Date?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">Number.isNaN(date.getTime())
+</code></pre>
+</details>
+
+<h2>D5-08. How to compare the validator result?</h2>
+<pre><code class="language-ts">// TODO (optional)
+</code></pre>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">assert.deepEqual(validateDeadlineAt(value), expected)
+</code></pre>
+</details>
+
+<h2>T-67</h2>
+<p>Next work (not a new mandatory exercise)</p>
+<details><summary>Review answer example</summary>
+
+<pre><code class="language-ts">test(&quot;T-67: 일반 문자열 거부&quot;, () =&gt; {
+  for (const value of [&quot;invalid&quot;, &quot;abc&quot;]) {
+    assert.deepEqual(validateDeadlineAt(value), {
+      success: false,
+      error: &quot;올바른 마감일시 형식을 입력해 주세요.&quot;,
+    });
+  }
+});
+</code></pre>
+</details>
+
+</article></section></main><script>document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-section]').forEach(s=>s.hidden=s.dataset.section!==b.dataset.lang);document.querySelectorAll('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.documentElement.lang=b.dataset.lang.toLowerCase();}));</script></html>
