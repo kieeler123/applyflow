@@ -1,0 +1,1670 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ApplyFlow | Day 05 Learning Archive</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg: #080d1c;
+      --panel: #131d33;
+      --text: #eaf1ff;
+      --muted: #9dacce;
+      --accent: #78f3e0;
+      --purple: #bca3ff;
+      --border: #ffffff20;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 85% 0%, #51317b80, transparent 48%),
+        radial-gradient(ellipse at 0% 10%, #096d7560, transparent 45%),
+        var(--bg);
+      font: 15px/1.8 system-ui, "Noto Sans KR", "Noto Sans JP", sans-serif;
+      min-height: 100vh;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    header, .layout, footer {
+      max-width: 1450px;
+      margin: auto;
+    }
+
+    header {
+      padding: 50px 34px 34px;
+    }
+
+    .kicker {
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .18em;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    h1 {
+      font-size: clamp(40px, 6vw, 78px);
+      line-height: 1.08;
+      letter-spacing: -.055em;
+      margin: 14px 0;
+      background: linear-gradient(90deg, #fff, #8edfe9, #bca3ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .sub {
+      color: var(--muted);
+    }
+
+    .hero-side {
+      padding: 24px 28px;
+      border: 1px solid #7cebd344;
+      background: linear-gradient(135deg, #174a53a8, #35245da8);
+      border-radius: 22px;
+    }
+
+    .hero-side strong {
+      display: block;
+      font-size: 34px;
+      color: #ffd28c;
+    }
+
+    .hero-side small {
+      color: #bdcbe3;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .stat {
+      background: #ffffff0b;
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      border-radius: 14px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 25px;
+    }
+
+    .stat span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 24px;
+      padding: 0 34px 70px;
+    }
+
+    .side {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      border: 1px solid var(--border);
+      background: #0e172be8;
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .side h3 {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: .12em;
+    }
+
+    .nav {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #c3d0e8;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav:hover, .nav.active {
+      background: #426f8555;
+      color: white;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    .tab {
+      padding: 10px 15px;
+      border: 1px solid #53688c;
+      border-radius: 12px;
+      color: #c4d5ee;
+      background: #14203a;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .tab.active {
+      background: linear-gradient(110deg, #78f3e0, #aaa4ff);
+      color: #101a32;
+      border-color: transparent;
+    }
+
+    .panel {
+      background: linear-gradient(145deg, #131d33, #101627);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 26px 34px;
+      background: linear-gradient(100deg, #126b7444, #6c42a244);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-head h2 {
+      font-size: 30px;
+      margin: 5px 0;
+    }
+
+    .panel-head p {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .doc {
+      padding: 24px 36px 44px;
+      overflow-wrap: anywhere;
+    }
+
+    .doc h2 {
+      color: #a8f2f3;
+      font-size: 22px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 30px;
+    }
+
+    .doc h3 {
+      color: #d4bdff;
+      font-size: 17px;
+    }
+
+    .doc p, .doc li {
+      color: #d0dcf1;
+    }
+
+    .doc li {
+      margin: 6px 0;
+    }
+
+    pre {
+      background: #080f20;
+      padding: 18px;
+      border: 1px solid #354361;
+      border-radius: 12px;
+      overflow: auto;
+      line-height: 1.65;
+    }
+
+    code {
+      font: 13px/1.7 Consolas, monospace;
+      color: #a7dfff;
+    }
+
+    p code, li code {
+      background: #2c4d5b55;
+      color: #95f9eb;
+      padding: 3px 5px;
+      border-radius: 4px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 15px 0;
+    }
+
+    td, th {
+      border-bottom: 1px solid var(--border);
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      color: var(--accent);
+      background: #15253c;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .notice {
+      padding: 15px 18px;
+      border-left: 4px solid #eab972;
+      background: #b27b2220;
+      border-radius: 6px 12px 12px 6px;
+      margin: 20px 0;
+    }
+
+    details {
+      padding: 15px 18px;
+      border: 1px solid #527c8e;
+      background: #162a3a;
+      border-radius: 12px;
+      margin: 12px 0 24px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: #9ff9ed;
+      font-weight: 750;
+    }
+
+    details[open] {
+      background: #1a2e42;
+    }
+
+    .learning {
+      border: 1px solid #7bf4dc55;
+      background: linear-gradient(120deg, #143849aa, #2e2057aa);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .learning h3 {
+      margin: 0 0 10px;
+    }
+
+    .checks {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .checks label {
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    .progress {
+      height: 8px;
+      background: #17273a;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    #fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #6af2dc, #ab96fa);
+      transition: width .25s;
+    }
+
+    #progressText {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    footer {
+      padding: 0 34px 30px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 850px) {
+      header {
+        padding: 30px 18px;
+      }
+
+      .layout {
+        display: block;
+        padding: 0 15px 40px;
+      }
+
+      .side {
+        position: static;
+        margin-bottom: 18px;
+      }
+
+      .side .nav {
+        display: inline-block;
+        width: auto;
+        font-size: 12px;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-side {
+        width: 100%;
+      }
+
+      .doc, .panel-head {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <span class="kicker">
+    DEVELOPER LEARNING ARCHIVE / NEXT.JS + TYPESCRIPT
+  </span>
+
+  <div class="hero">
+    <div>
+      <h1>DAY 05<br>THE FULL COLLECTION</h1>
+
+      <p class="sub">
+        ApplyFlow — URL &amp; Deadline Validation<br>
+        2026.12.21–22 · 한국어 · 日本語 · English
+      </p>
+    </div>
+
+    <div class="hero-side">
+      <span class="kicker">PRACTICAL VALIDATION</span>
+      <strong>66 / 67 PASS</strong>
+      <small id="testStatus"></small>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <b>15</b>
+      <span>DOCUMENTS</span>
+    </div>
+
+    <div class="stat">
+      <b>03</b>
+      <span>LANGUAGES</span>
+    </div>
+
+    <div class="stat">
+      <b>05</b>
+      <span>COLLECTIONS</span>
+    </div>
+
+    <div class="stat">
+      <b>DAY 05</b>
+      <span>DEVELOPMENT LOG</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="side">
+    <h3>EXPLORE THE COLLECTION</h3>
+    <div id="nav"></div>
+  </aside>
+
+  <main>
+
+    <section class="learning">
+
+      <h3 id="checklistTitle"></h3>
+
+      <div class="checks" id="checks"></div>
+
+      <div class="progress">
+        <div id="fill"></div>
+      </div>
+
+      <div id="progressText"></div>
+
+    </section>
+
+    <div class="toolbar" id="languages">
+      <button class="tab" data-lang="ko">한국어</button>
+      <button class="tab" data-lang="ja">日本語</button>
+      <button class="tab" data-lang="en">English</button>
+    </div>
+
+    <div class="toolbar" id="kinds"></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span class="kicker" id="eyebrow"></span>
+        <h2 id="heading"></h2>
+        <p id="subtitle"></p>
+      </div>
+
+      <article class="doc" id="document"></article>
+    </section>
+
+  </main>
+
+</div>
+
+<footer>
+  ApplyFlow · Day 05 · 2026-12-22
+</footer>
+
+<script>
+
+const escapeHTML = (value) => String(value).replace(
+  /[&<>"']/g,
+  char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]
+);
+
+const E = escapeHTML;
+
+const code = (value) =>
+  `<pre><code>${E(value)}</code></pre>`;
+
+const section = (title, body) =>
+  `<section><h2>${E(title)}</h2>${body}</section>`;
+
+const paragraph = (value) =>
+  `<p>${E(value)}</p>`;
+
+const list = (items) =>
+  `<ul>${items.map(item => `<li>${E(item)}</li>`).join("")}</ul>`;
+
+const table = (headers, rows) => `
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>${headers.map(item => `<th>${E(item)}</th>`).join("")}</tr>
+      </thead>
+      <tbody>
+        ${rows.map(row => `
+          <tr>${row.map(item => `<td>${E(item)}</td>`).join("")}</tr>
+        `).join("")}
+      </tbody>
+    </table>
+  </div>
+`;
+
+const answer = (label, content) => `
+  <details>
+    <summary>${E(label)}</summary>
+    ${content}
+  </details>
+`;
+
+/* ====================================
+   SHARED CODE EXAMPLES
+==================================== */
+
+const leapYearCode = `function isLeapYear(year: number): boolean {
+  if (year % 400 === 0) return true;
+  if (year % 100 === 0) return false;
+  return year % 4 === 0;
+}
+
+function getDaysInMonth(
+  year: number,
+  month: number,
+): number {
+  if (
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    return 0;
+  }
+
+  if (month === 2) {
+    return isLeapYear(year) ? 29 : 28;
+  }
+
+  if ([4, 6, 9, 11].includes(month)) {
+    return 30;
+  }
+
+  return 31;
+}`;
+
+const deadlineCode = String.raw`type FieldValidationResult<T> =
+  | { success: true; value: T }
+  | { success: false; error: string };
+
+const pattern =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})$/;
+
+export function validateDeadlineAt(
+  value: unknown,
+): FieldValidationResult<string | null> {
+
+  if (value === null || value === undefined) {
+    return { success: true, value: null };
+  }
+
+  if (typeof value !== "string") {
+    return {
+      success: false,
+      error: "마감일시는 문자열이어야 합니다.",
+    };
+  }
+
+  const normalized = value.trim();
+
+  if (normalized === "") {
+    return { success: true, value: null };
+  }
+
+  const match = pattern.exec(normalized);
+
+  if (match === null) {
+    return {
+      success: false,
+      error: "올바른 마감일시 형식을 입력해 주세요.",
+    };
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hours = Number(match[4]);
+  const minutes = Number(match[5]);
+  const seconds = Number(match[6] ?? "0");
+
+  if (year < 1 || year > 9999) {
+    return { success: false, error: "올바른 연도를 입력해 주세요." };
+  }
+
+  if (month < 1 || month > 12) {
+    return { success: false, error: "올바른 월을 입력해 주세요." };
+  }
+
+  if (day < 1 || day > getDaysInMonth(year, month)) {
+    return { success: false, error: "존재하지 않는 날짜입니다." };
+  }
+
+  if (hours < 0 || hours > 23) {
+    return { success: false, error: "올바른 시간을 입력해 주세요." };
+  }
+
+  if (minutes < 0 || minutes > 59) {
+    return { success: false, error: "올바른 분을 입력해 주세요." };
+  }
+
+  if (seconds < 0 || seconds > 59) {
+    return { success: false, error: "올바른 초를 입력해 주세요." };
+  }
+
+  const timezone = match[8];
+
+  if (timezone !== "Z") {
+    const offsetHours = Number(timezone.slice(1, 3));
+    const offsetMinutes = Number(timezone.slice(4, 6));
+
+    if (
+      offsetHours < 0 ||
+      offsetHours > 14 ||
+      offsetMinutes < 0 ||
+      offsetMinutes > 59 ||
+      (offsetHours === 14 && offsetMinutes !== 0)
+    ) {
+      return {
+        success: false,
+        error: "올바른 시간대 오프셋을 입력해 주세요.",
+      };
+    }
+  }
+
+  const date = new Date(normalized);
+
+  if (Number.isNaN(date.getTime())) {
+    return {
+      success: false,
+      error: "올바른 마감일시를 입력해 주세요.",
+    };
+  }
+
+  const utcYear = date.getUTCFullYear();
+
+  if (utcYear < 1 || utcYear > 9999) {
+    return {
+      success: false,
+      error: "UTC 변환 후 연도가 허용 범위를 벗어났습니다.",
+    };
+  }
+
+  return {
+    success: true,
+    value: date.toISOString(),
+  };
+}`;
+
+const urlTestCode = `function createTestUrl(length: number): string {
+  const baseUrl = "https://example.com/";
+  return baseUrl + "a".repeat(length - baseUrl.length);
+}
+
+test("T-59: 최대 길이와 동일한 URL 허용", () => {
+  const value = createTestUrl(2048);
+
+  assert.equal(value.length, 2048);
+
+  assert.deepEqual(validatePostingUrl(value), {
+    success: true,
+    value,
+  });
+});`;
+
+const testFixCode = `test("T-67: 일반 문자열 거부", () => {
+  assert.deepEqual(validateDeadlineAt("invalid"), {
+    success: false,
+    error: "올바른 마감일시 형식을 입력해 주세요.",
+  });
+});`;
+
+const starterCode = `function isLeapYear(year: number): boolean {
+  // TODO: 400, 100, 4
+  return false;
+}
+
+function getDaysInMonth(
+  year: number,
+  month: number,
+): number {
+  // TODO: invalid month
+  // TODO: February
+  // TODO: 30-day months
+  return 31;
+}`;
+
+const commands = `npx tsx --test tests/application-form.test.ts
+npx tsx --test tests/*.test.ts
+npx tsc --noEmit
+npm run lint
+git diff --check`;
+
+/* ====================================
+   KOREAN
+==================================== */
+
+const KO = {
+  names: [
+    "총정리",
+    "문제·정답",
+    "코딩 테스트",
+    "개발일지",
+    "Day 06 학습 계획"
+  ],
+
+  topic: "채용 공고 URL 및 마감일시 검증",
+  nextTopic: "마감일시 테스트 마무리 및 남은 입력값 검증",
+  checklist: "학습 체크리스트",
+  tasks: ["핵심 개념", "구현", "테스트", "복습"],
+  status: "최종 회귀 테스트 · T-67 실패 1건",
+  reveal: "정답 및 해설 보기",
+  solution: "모범 답안 보기",
+
+  overview: {
+    goal: "URL 검증 테스트를 완성하고 마감일시 검증 및 UTC 문자열 정규화를 구현한다. 전체 신규 지원 등록 기능은 아직 미완료다.",
+
+    concepts: [
+      "unknown과 typeof를 이용한 외부 입력값 검증",
+      "선택 입력값을 null로 정규화",
+      "URL 자료형·프로토콜·최대 길이 검증",
+      "윤년과 월별 최대 일수 계산",
+      "정규식 캡처 그룹과 Number() 변환",
+      "nullish coalescing 연산자 ??",
+      "OR와 AND를 이용한 범위 검증",
+      "시간대 오프셋 및 UTC 변환",
+      "assert와 회귀 테스트"
+    ],
+
+    flow: [
+      "URL 검증 함수 확인 및 T-41~60 추가",
+      "윤년 및 월별 일수 계산",
+      "선택 입력값 및 자료형 검증",
+      "정규식으로 날짜·시간 요소 추출",
+      "연·월·일 및 시·분·초 범위 검증",
+      "시간대 오프셋 검증",
+      "UTC ISO 문자열 정규화",
+      "T-61~67 추가 및 회귀 테스트"
+    ],
+
+    errors: [
+      ["윤년 판정 오류", "400 % 0 대신 year % 400 === 0"],
+      ["2월이 31일", "year와 month의 역할 구분"],
+      ["모든 날짜 형식 거부", "pattern.exec(normalized) 사용"],
+      ["초 생략 시 NaN", 'Number(match[6] ?? "0")'],
+      ["00:00과 경계값 거부", "<=, >= 대신 <, > 사용"],
+      ["오프셋 검사 실패", "Z 조건 내부로 이동하고 AND/OR 수정"],
+      ["UTC 연도 검사 무효", "&& 대신 || 사용"],
+      ["T-67 실패", "485행의 실제 입력값 확인 필요"]
+    ],
+
+    tips: [
+      "Date 객체는 존재하지 않는 날짜를 자동 보정할 수 있으므로 달력 검증을 먼저 수행한다.",
+      "시간대가 없는 datetime-local 값은 추후 명시적 시간대로 변환한다.",
+      "테스트 개수와 DB 저장 성공은 서로 다른 검증 범위다.",
+      "최종 T-67 실패를 숨기지 않고 다음 작업으로 남긴다."
+    ]
+  },
+
+  qa: [
+    [
+      "Date 객체만으로 날짜를 검증하면 안 되는 이유는?",
+      "2026-02-30이 3월 2일로 자동 보정될 수 있다. 월별 최대 일수를 별도로 검사해야 한다."
+    ],
+    [
+      "윤년의 판정 규칙은?",
+      "400의 배수는 윤년, 나머지 100의 배수는 평년, 나머지 4의 배수는 윤년이다."
+    ],
+    [
+      "월 범위 검사에서 OR를 사용하는 이유는?",
+      "month < 1 또는 month > 12 중 하나만 참이어도 유효하지 않은 월이기 때문이다."
+    ],
+    [
+      "pattern.exec(typeof normalized)가 잘못된 이유는?",
+      '실제 입력값이 아니라 자료형 이름인 "string"을 전달하기 때문이다.'
+    ],
+    [
+      "Number(undefined)의 결과는?",
+      "NaN이다. 초가 생략된 경우 Number(match[6] ?? '0')으로 기본값을 적용한다."
+    ],
+    [
+      "hours <= 0 || hours >= 23의 문제는?",
+      "정상적인 경계값 0시와 23시까지 거부한다."
+    ],
+    [
+      "Z와 +09:00의 차이는?",
+      "Z는 UTC이며 +09:00은 UTC보다 9시간 빠른 시각이다."
+    ],
+    [
+      "14시간 오프셋에 AND가 필요한 이유는?",
+      "14시간이면서 분이 0이 아닌 경우만 거부해야 하기 때문이다."
+    ],
+    [
+      "UTC 변환 후 연도를 다시 검사하는 이유는?",
+      "시간대 변환으로 UTC 연도가 0000년 또는 10000년이 될 수 있기 때문이다."
+    ],
+    [
+      "URL 최대 길이 경계값은?",
+      "2047자와 2048자는 허용하고 2049자는 거부한다. trim 이후 길이를 기준으로 한다."
+    ],
+    [
+      "T-67이 실패한 이유는?",
+      "실제 반환값은 정상적인 UTC 날짜였다. 테스트 입력과 기대값이 일치하는지 485행부터 확인해야 한다."
+    ],
+    [
+      "66/67 통과가 등록 기능 완료를 뜻하는가?",
+      "아니다. 정식 테스트 한 건이 실패했고 통합 검증과 실제 DB INSERT, 동시 제출 검증이 남아 있다."
+    ]
+  ],
+
+  coding: {
+    task: "윤년·월별 일수·마감일시 검증을 복습한다.",
+    requirements: [
+      "잘못된 월은 0을 반환한다.",
+      "윤년과 평년의 2월을 구분한다.",
+      "정상적인 시간 경계값을 허용한다.",
+      "오프셋을 ±14:00 범위로 제한한다.",
+      "정규화된 UTC ISO 문자열을 반환한다."
+    ],
+    hints: [
+      "400 → 100 → 4 순서로 나머지를 검사한다.",
+      "배열 includes()의 반환값을 조건문에서 사용한다.",
+      "선택 입력의 기본값은 Number() 변환 전에 적용한다.",
+      "범위 밖 검사에는 OR, 두 조건의 동시 충족에는 AND를 사용한다."
+    ]
+  },
+
+  log: {
+    work: [
+      "Day 04 커밋 332eb34 및 초기 작업 트리 확인",
+      "URL 검증 테스트 20개 추가",
+      "윤년 및 월별 일수 함수 구현",
+      "마감일시 UTC 정규화 구현",
+      "정식 테스트 T-61~67 작성"
+    ],
+    observations: [
+      "초기 월별 일수 검사에서 모든 월이 31일로 출력됐다.",
+      "typeof normalized가 정규식에 전달되면서 정상 날짜가 거부됐다.",
+      "PowerShell 다중행 명령 실행 시 Node REPL에 진입했다.",
+      "중복된 이전 범위 검사가 수정된 검사보다 먼저 실행됐다.",
+      "T-67에서 정상 UTC 값과 실패 기대값이 불일치했다."
+    ],
+    reflection: "개발·이론·코딩 테스트를 동시에 수행하면서 피로가 누적됐다. 앞으로는 하루 한 분야를 선택하고 2~3시간을 목표로 진행한다. 개발은 구현을 우선하며 이론과 코딩 테스트는 선택 복습 자료로 분리한다.",
+    pending: "T-67 수정, 남은 날짜 테스트, 상태·메모·UUID 검증, 통합 검증, 실제 DB INSERT와 동시 제출 검증이 남아 있다. Supabase 사용량 경고도 미해결이다."
+  },
+
+  plan: {
+    goal: "T-67 실패 원인을 확인하고 마감일시 검증 테스트를 마무리한다.",
+    question: "거부해야 하는 테스트에 실제로 유효하지 않은 값이 전달되고 있는가?",
+    schedule: [
+      ["0~30분", "T-67 입력 확인 및 수정"],
+      ["30~90분", "필수 날짜·시간 경계 테스트 추가"],
+      ["90~120분", "회귀 테스트, 타입 검사, 린트 및 기록"],
+      ["여유 시간", "상태 검증 시작 또는 다음 세션으로 분리"]
+    ],
+    server: "기존 validateDeadlineAt의 반환 구조와 검증 정책을 유지한다. 테스트 실패 원인을 먼저 파악한 뒤 필요한 경우에만 검증 함수를 수정한다.",
+    client: "이번 세션은 서버 입력 검증을 우선한다. UI와 datetime-local 변환은 이후 작업에서 진행한다.",
+    checks: [
+      "T-67 입력 확인 및 통과",
+      "필수 마감일시 테스트 추가",
+      "전체 회귀 테스트 및 정적 검사",
+      "실제 결과 기록",
+      "시간이나 에너지가 부족하면 종료"
+    ]
+  },
+
+  labels: {
+    goal: "학습 목표",
+    concepts: "핵심 개념",
+    flow: "구현 흐름",
+    code: "주요 코드",
+    errors: "오류 및 해결",
+    results: "검증 결과",
+    tips: "실무 주의 및 팁",
+    task: "과제",
+    requirements: "요구사항",
+    starter: "시작 코드",
+    hints: "단계별 힌트",
+    criteria: "테스트 기준",
+    work: "오늘의 작업",
+    observations: "관찰한 오류와 현상",
+    causes: "원인 분석과 해결",
+    reflection: "회고 및 다음 과제",
+    question: "핵심 질문",
+    schedule: "범위 및 일정",
+    server: "서버 설계",
+    client: "클라이언트 설계",
+    checks: "검증 체크리스트",
+    output: "최종 산출물 및 팁",
+    time: "시간",
+    activity: "작업",
+    input: "입력",
+    expected: "기대 결과",
+    symptom: "현상",
+    fix: "해결",
+    verification: "검증",
+    result: "결과"
+  },
+
+  note: "코드는 실제 공유된 구현을 정리한 예시다. T-67 수정 코드는 아직 실행하지 않았다.",
+  finalNote: "최종 회귀 66/67, 종료 코드 1. 등록 기능 미완료."
+};
+
+/* ====================================
+   JAPANESE
+==================================== */
+
+const JA = {
+  names: [
+    "総まとめ",
+    "問題・解答",
+    "コーディングテスト",
+    "開発日誌",
+    "Day 06 学習計画"
+  ],
+
+  topic: "求人URLと締切日時の検証",
+  nextTopic: "締切日時テストの完了と残りの入力検証",
+  checklist: "学習チェックリスト",
+  tasks: ["重要概念", "実装", "テスト", "復習"],
+  status: "最終回帰テスト · T-67が1件失敗",
+  reveal: "解答と解説を見る",
+  solution: "解答例を見る",
+
+  overview: {
+    goal: "URL検証テストを整備し、締切日時検証とUTC正規化を実装する。応募登録機能全体は未完成である。",
+
+    concepts: [
+      "unknownとtypeofによる外部入力検証",
+      "任意入力のnull正規化",
+      "URLの型・プロトコル・最大長検証",
+      "うるう年と月の日数",
+      "正規表現のキャプチャグループ",
+      "Nullish coalescing演算子 ??",
+      "ORとANDによる範囲検証",
+      "タイムゾーンとUTC変換",
+      "assertと回帰テスト"
+    ],
+
+    flow: [
+      "URL検証の確認とT-41〜60追加",
+      "うるう年と月の日数の計算",
+      "任意入力と型の検証",
+      "正規表現による日時要素の抽出",
+      "年月日と時分秒の範囲検証",
+      "タイムゾーンオフセットの検証",
+      "UTC ISO文字列への正規化",
+      "T-61〜67追加と回帰テスト"
+    ],
+
+    errors: [
+      ["うるう年の判定失敗", "year % 400 === 0 を使用"],
+      ["2月が31日", "yearとmonthの役割を分離"],
+      ["全日時を拒否", "pattern.exec(normalized) を使用"],
+      ["秒省略でNaN", 'Number(match[6] ?? "0")'],
+      ["正常な境界値を拒否", "<=、>=ではなく<、>"],
+      ["オフセット検証失敗", "Z以外の分岐とAND/ORを修正"],
+      ["UTC年の検査が無効", "&&ではなく||"],
+      ["T-67失敗", "485行の実際の入力を確認する"]
+    ],
+
+    tips: [
+      "Dateは存在しない日付を補正する場合があるため、先に暦を検証する。",
+      "datetime-localの値には後で明示的なタイムゾーンを付与する。",
+      "単体テストとDB保存の成功は別の検証範囲である。",
+      "T-67の失敗を記録し、次回の課題にする。"
+    ]
+  },
+
+  qa: [
+    [
+      "Dateだけで日付を検証できない理由は？",
+      "2026-02-30が3月2日に補正され得るため、月の日数を別途検証する。"
+    ],
+    [
+      "うるう年の判定規則は？",
+      "400の倍数はうるう年、それ以外の100の倍数は平年、それ以外の4の倍数はうるう年。"
+    ],
+    [
+      "月の範囲検査にORを使う理由は？",
+      "月が1未満または12超のどちらかであれば無効だから。"
+    ],
+    [
+      "pattern.exec(typeof normalized)の問題は？",
+      "実際の入力ではなく型名のstringを渡している。"
+    ],
+    [
+      "Number(undefined)の結果は？",
+      "NaN。数値変換前に??で既定値を適用する。"
+    ],
+    [
+      "hours <= 0 || hours >= 23の問題は？",
+      "正常な0時と23時まで拒否する。"
+    ],
+    [
+      "Zと+09:00の違いは？",
+      "ZはUTCで、+09:00はUTCより9時間進んだ時刻。"
+    ],
+    [
+      "14時間のオフセットにANDが必要な理由は？",
+      "14時間かつ分が0でない場合だけを拒否するため。"
+    ],
+    [
+      "UTC変換後に年を再検証する理由は？",
+      "変換結果が0000年または10000年になる可能性がある。"
+    ],
+    [
+      "URLの最大長の境界値は？",
+      "trim後の2047・2048文字は許可、2049文字は拒否する。"
+    ],
+    [
+      "T-67が失敗した理由は？",
+      "正常なUTC値が返った。485行の入力と期待値を確認する必要がある。"
+    ],
+    [
+      "66/67で応募登録機能は完成か？",
+      "いいえ。テスト1件が失敗し、統合検証、DB INSERT、同時送信検証が残っている。"
+    ]
+  ],
+
+  coding: {
+    task: "うるう年、月の日数、締切日時検証を復習する。",
+    requirements: [
+      "不正な月は0を返す。",
+      "うるう年と平年の2月を区別する。",
+      "正常な時刻境界を許可する。",
+      "オフセットを±14:00に制限する。",
+      "UTC ISO文字列を返す。"
+    ],
+    hints: [
+      "400、100、4の順で剰余を検証する。",
+      "includes()の戻り値を条件式で使用する。",
+      "数値変換前に既定値を設定する。",
+      "範囲外の検査はOR、同時成立の検査はAND。"
+    ]
+  },
+
+  log: {
+    work: [
+      "Day 04コミット332eb34と初期作業ツリーを確認",
+      "URLテスト20件を追加",
+      "うるう年と月の日数を実装",
+      "締切日時のUTC正規化を実装",
+      "正式テストT-61〜67を作成"
+    ],
+    observations: [
+      "初期関数ではすべての月が31日になった。",
+      "typeof normalizedが正規表現に渡され、正常日時が拒否された。",
+      "PowerShellの複数行コマンドでNode REPLに入った。",
+      "重複した古い条件が先に実行された。",
+      "T-67では正常UTC値と失敗期待値が一致しなかった。"
+    ],
+    reflection: "開発、理論、コーディングテストを同時に行って疲労が蓄積した。今後は1日1分野、2〜3時間を目標にする。実装を優先し、理論とコーディングテストは任意の復習とする。",
+    pending: "T-67修正、残りの日時テスト、状態・メモ・UUID、統合検証、DB INSERT、同時送信検証が残っている。Supabase使用量警告も未解決。"
+  },
+
+  plan: {
+    goal: "T-67の失敗原因を確認し、締切日時テストを完了する。",
+    question: "拒否テストに本当に無効な入力値が渡されているか？",
+    schedule: [
+      ["0〜30分", "T-67の入力確認と修正"],
+      ["30〜90分", "必要な日時境界テストの追加"],
+      ["90〜120分", "回帰テスト・型・lint・記録"],
+      ["余裕がある場合", "状態検証または次回に延期"]
+    ],
+    server: "validateDeadlineAtの契約を維持する。失敗原因を確認してから必要な場合のみ実装を変更する。",
+    client: "今回はサーバー入力検証を優先し、UIとdatetime-local変換は後に行う。",
+    checks: [
+      "T-67の入力確認と合格",
+      "必要な締切日時テストを追加",
+      "全回帰テストと静的検査",
+      "実際の結果を記録",
+      "時間や体力が不足したら終了する"
+    ]
+  },
+
+  labels: {
+    goal: "学習目標",
+    concepts: "重要概念",
+    flow: "実装の流れ",
+    code: "主要コード",
+    errors: "エラーと解決",
+    results: "検証結果",
+    tips: "実務上の注意とヒント",
+    task: "課題",
+    requirements: "要件",
+    starter: "開始コード",
+    hints: "段階別ヒント",
+    criteria: "テスト基準",
+    work: "今日の作業",
+    observations: "観察したエラーと現象",
+    causes: "原因分析と解決",
+    reflection: "振り返りと次の課題",
+    question: "重要な質問",
+    schedule: "範囲とスケジュール",
+    server: "サーバー設計",
+    client: "クライアント設計",
+    checks: "検証チェックリスト",
+    output: "成果物とヒント",
+    time: "時間",
+    activity: "作業",
+    input: "入力",
+    expected: "期待結果",
+    symptom: "現象",
+    fix: "解決",
+    verification: "検証",
+    result: "結果"
+  },
+
+  note: "コードは共有された実装の再構成例。T-67修正案は未実行。",
+  finalNote: "最終回帰66/67、終了コード1。応募登録機能は未完成。"
+};
+
+/* ====================================
+   ENGLISH
+==================================== */
+
+const EN = {
+  names: [
+    "Complete Review",
+    "Questions & Answers",
+    "Coding Challenge",
+    "Development Log",
+    "Day 06 Learning Plan"
+  ],
+
+  topic: "Posting URL and Deadline Validation",
+  nextTopic: "Deadline Test Completion and Remaining Validation",
+  checklist: "Learning Checklist",
+  tasks: ["Core concepts", "Implementation", "Testing", "Review"],
+  status: "Final regression · 1 failure: T-67",
+  reveal: "Show answer and explanation",
+  solution: "Show example solution",
+
+  overview: {
+    goal: "Complete URL validation tests and implement deadline validation with UTC normalization. The full application registration feature remains unfinished.",
+
+    concepts: [
+      "External input validation using unknown and typeof",
+      "Optional input normalization to null",
+      "URL type, protocol and maximum length validation",
+      "Leap years and days per month",
+      "Regular expression capture groups",
+      "Nullish coalescing operator ??",
+      "Range validation using OR and AND",
+      "Timezone offsets and UTC conversion",
+      "Assertions and regression testing"
+    ],
+
+    flow: [
+      "Review URL validation and add T-41–60",
+      "Calculate leap years and days per month",
+      "Validate optional input and input type",
+      "Extract date and time using regex",
+      "Validate calendar and time ranges",
+      "Validate timezone offsets",
+      "Normalize to UTC ISO format",
+      "Add T-61–67 and run regression tests"
+    ],
+
+    errors: [
+      ["Incorrect leap-year rule", "Use year % 400 === 0"],
+      ["February returned 31", "Separate year and month conditions"],
+      ["All dates rejected", "Use pattern.exec(normalized)"],
+      ["Missing seconds became NaN", 'Number(match[6] ?? "0")'],
+      ["Valid boundaries rejected", "Use < and > instead of <= and >="],
+      ["Incorrect offset validation", "Fix the non-Z block and AND/OR logic"],
+      ["Ineffective UTC year guard", "Use || instead of &&"],
+      ["T-67 failed", "Inspect the actual input on line 485"]
+    ],
+
+    tips: [
+      "Date may normalize invalid calendar dates. Validate calendar ranges first.",
+      "Convert future datetime-local inputs to an explicit timezone.",
+      "Unit test success does not establish successful database insertion.",
+      "Keep the T-67 failure visible and address it next session."
+    ]
+  },
+
+  qa: [
+    [
+      "Why not use Date alone for calendar validation?",
+      "2026-02-30 may roll over to March 2. Validate the actual days in each month first."
+    ],
+    [
+      "What is the leap-year rule?",
+      "Multiples of 400 are leap years; other multiples of 100 are not; remaining multiples of 4 are."
+    ],
+    [
+      "Why use OR for the month range?",
+      "Either a month below 1 or above 12 is invalid."
+    ],
+    [
+      "Why is pattern.exec(typeof normalized) incorrect?",
+      "It passes the type name 'string' rather than the actual value."
+    ],
+    [
+      "What does Number(undefined) return?",
+      "NaN. Apply the default using ?? before numeric conversion."
+    ],
+    [
+      "What is wrong with hours <= 0 || hours >= 23?",
+      "It rejects the valid endpoints 0 and 23."
+    ],
+    [
+      "What is the difference between Z and +09:00?",
+      "Z means UTC. +09:00 represents a local time nine hours ahead of UTC."
+    ],
+    [
+      "Why use AND for the 14-hour offset condition?",
+      "Reject only when the offset is exactly 14 hours and its minutes are nonzero."
+    ],
+    [
+      "Why validate the year again after UTC conversion?",
+      "Timezone conversion may move the year to 0000 or 10000."
+    ],
+    [
+      "What are the URL length boundaries?",
+      "After trimming, accept 2047 and 2048 code units, but reject 2049."
+    ],
+    [
+      "Why did T-67 fail?",
+      "The actual result was a valid UTC timestamp. Inspect the test input and expectation on line 485."
+    ],
+    [
+      "Does 66/67 mean application registration is complete?",
+      "No. One test failed, and integrated validation, DB INSERT and concurrent submission checks remain."
+    ]
+  ],
+
+  coding: {
+    task: "Review leap years, calendar ranges and deadline validation.",
+    requirements: [
+      "Return zero for invalid months.",
+      "Distinguish February in leap years and common years.",
+      "Allow valid time boundaries.",
+      "Limit offsets to ±14:00.",
+      "Return a normalized UTC ISO timestamp."
+    ],
+    hints: [
+      "Check divisibility by 400, 100 and 4 in order.",
+      "Use the result of includes() in a conditional.",
+      "Default missing values before numeric conversion.",
+      "Use OR for out-of-range checks and AND for simultaneous conditions."
+    ]
+  },
+
+  log: {
+    work: [
+      "Verified Day 04 commit 332eb34 and initial working tree",
+      "Added 20 URL validation tests",
+      "Implemented leap-year and month-length helpers",
+      "Implemented deadline UTC normalization",
+      "Added formal tests T-61–67"
+    ],
+    observations: [
+      "The initial month helper returned 31 for every tested month.",
+      "Passing typeof normalized to the regex rejected valid dates.",
+      "A multiline PowerShell command entered the Node REPL.",
+      "Duplicated old range checks executed before corrected checks.",
+      "T-67 returned a valid UTC value despite expecting a failure."
+    ],
+    reflection: "Combining development, theory and coding exercises caused fatigue. Aim for one subject per day and two to three hours of work. Prioritize implementation; use theory and coding exercises for optional review.",
+    pending: "T-67, remaining deadline tests, status, memo, UUID and integrated validation remain. Actual DB INSERT, concurrent submission tests and the Supabase usage warning are also unresolved."
+  },
+
+  plan: {
+    goal: "Investigate T-67 and finish deadline validation tests.",
+    question: "Does the rejection test actually receive an invalid input?",
+    schedule: [
+      ["0–30 min", "Inspect and correct T-67"],
+      ["30–90 min", "Add essential date and time boundary tests"],
+      ["90–120 min", "Regression, type checking, lint and documentation"],
+      ["If time remains", "Start status validation or defer it"]
+    ],
+    server: "Preserve the validateDeadlineAt contract. Identify the cause before changing validation logic.",
+    client: "Focus on server-side validation. Defer UI and datetime-local conversion.",
+    checks: [
+      "Inspect T-67 and confirm it passes",
+      "Add essential deadline tests",
+      "Run regression tests and static checks",
+      "Record actual results",
+      "Stop when time or energy is insufficient"
+    ]
+  },
+
+  labels: {
+    goal: "Learning Objectives",
+    concepts: "Core Concepts",
+    flow: "Implementation Flow",
+    code: "Key Code",
+    errors: "Errors and Fixes",
+    results: "Verification Results",
+    tips: "Practical Cautions and Tips",
+    task: "Task",
+    requirements: "Requirements",
+    starter: "Starter Code",
+    hints: "Step-by-step Hints",
+    criteria: "Test Criteria",
+    work: "Today's Work",
+    observations: "Observed Errors",
+    causes: "Root Cause and Resolution",
+    reflection: "Retrospective and Next Tasks",
+    question: "Key Question",
+    schedule: "Scope and Schedule",
+    server: "Server Design",
+    client: "Client Design",
+    checks: "Verification Checklist",
+    output: "Deliverables and Tips",
+    time: "Time",
+    activity: "Activity",
+    input: "Input",
+    expected: "Expected",
+    symptom: "Symptom",
+    fix: "Correction",
+    verification: "Verification",
+    result: "Result"
+  },
+
+  note: "Code examples reconstruct the shared implementation. The proposed T-67 correction has not been executed.",
+  finalNote: "Final regression: 66/67, exit code 1. Registration remains unfinished."
+};
+
+/* ====================================
+   TEST RECORDS
+==================================== */
+
+const testResults = [
+  ["Baseline regression", "40/40 PASS"],
+  ["URL T-41–60", "20/20 PASS"],
+  ["Regression after URL tests", "60/60 PASS · 460.1571ms"],
+  ["Days in month", "9/9 PASS"],
+  ["Optional input", "4/4 PASS"],
+  ["Invalid types", "6/6 PASS"],
+  ["Calendar regression", "12/12 PASS"],
+  ["Valid times", "5/5 PASS"],
+  ["Invalid times", "6/6 PASS"],
+  ["Valid offsets", "8/8 PASS"],
+  ["Invalid offsets", "6/6 PASS"],
+  ["Fraction format", "6/6 PASS"],
+  ["UTC normalization", "8 PASS lines observed"],
+  ["UTC year boundaries", "4/4 PASS"],
+  ["Regression after T-65", "65/65 PASS · 413.8164ms"],
+  ["TypeScript / ESLint after T-65", "Exit code 0"],
+  ["Final form tests", "41/42 PASS · 431.7834ms"],
+  ["Final regression", "66/67 PASS · 380.8396ms"],
+  ["Final exit code", "1 — T-67 FAILED"]
+];
+
+const criteria = [
+  ["getDaysInMonth(1900, 2)", "28"],
+  ["getDaysInMonth(2000, 2)", "29"],
+  ["getDaysInMonth(2026, 4)", "30"],
+  ["getDaysInMonth(2026, 13)", "0"],
+  ["2026-12-31T00:00Z", "2026-12-31T00:00:00.000Z"],
+  ["2026-12-31T23:59+09:00", "2026-12-31T14:59:00.000Z"],
+  ["2026-02-30T12:00Z", "success: false"],
+  ["2026-12-31T24:00Z", "success: false"],
+  ["2026-12-31T12:00+14:01", "success: false"],
+  ["invalid", "success: false"]
+];
+
+/* ====================================
+   DOCUMENT RENDERING
+==================================== */
+
+function renderOverview(data) {
+  const L = data.labels;
+  const D = data.overview;
+
+  return [
+    section(L.goal, paragraph(D.goal)),
+    section(L.concepts, list(D.concepts)),
+    section(L.flow, list(D.flow)),
+    section(
+      L.code,
+      paragraph(data.note) +
+      code(urlTestCode) +
+      code(leapYearCode) +
+      code(deadlineCode)
+    ),
+    section(L.errors, table([L.symptom, L.fix], D.errors)),
+    section(L.results, table([L.verification, L.result], testResults)),
+    section(L.tips, list(D.tips)),
+    `<div class="notice">${E(data.finalNote)}</div>`
+  ].join("");
+}
+
+function renderQA(data) {
+  return data.qa.map(([question, explanation], index) => `
+    <h3>Q${String(index + 1).padStart(2, "0")}. ${E(question)}</h3>
+    ${answer(data.reveal, paragraph(explanation))}
+  `).join("");
+}
+
+function renderCoding(data) {
+  const L = data.labels;
+  const D = data.coding;
+
+  return [
+    section(L.task, paragraph(D.task)),
+    section(L.requirements, list(D.requirements)),
+    section(L.starter, code(starterCode)),
+    section(L.hints, list(D.hints)),
+    section(L.criteria, table([L.input, L.expected], criteria)),
+    paragraph(data.note),
+    answer(
+      data.solution,
+      code(leapYearCode) +
+      code(deadlineCode) +
+      code(testFixCode)
+    )
+  ].join("");
+}
+
+function renderLog(data) {
+  const L = data.labels;
+  const D = data.log;
+
+  const commit = {
+    ko: "feat: 마감일시 검증 구현 및 URL·날짜 테스트 추가",
+    ja: "feat: 締切日時検証を実装しURL・日時テストを追加",
+    en: "feat: implement deadline validation and extend URL and deadline tests"
+  };
+
+  return [
+    section(L.work, list(D.work)),
+    code(
+      "lib/validations/application-create.ts\n" +
+      "tests/application-form.test.ts"
+    ),
+    section(L.observations, list(D.observations)),
+    section(
+      L.causes,
+      table([L.symptom, L.fix], data.overview.errors)
+    ),
+    section(
+      L.results,
+      table([L.verification, L.result], testResults)
+    ),
+    section(
+      L.reflection,
+      paragraph(D.reflection) + paragraph(D.pending)
+    ),
+    section("Git / Conventional Commits", code(commit[state.lang])),
+    `<div class="notice">${E(data.finalNote)}</div>`
+  ].join("");
+}
+
+function renderPlan(data) {
+  const L = data.labels;
+  const D = data.plan;
+
+  return [
+    section(L.goal, paragraph(D.goal)),
+    section(L.question, paragraph(D.question)),
+    section(L.schedule, table([L.time, L.activity], D.schedule)),
+    section(L.server, paragraph(D.server)),
+    section(L.client, paragraph(D.client)),
+    section(L.code, paragraph(data.note) + code(testFixCode)),
+    section(L.checks, list(D.checks) + code(commands)),
+    section(L.output, paragraph(data.log.reflection))
+  ].join("");
+}
+
+/* ====================================
+   APPLICATION STATE
+==================================== */
+
+const DOCUMENTS = {
+  ko: KO,
+  ja: JA,
+  en: EN
+};
+
+const LANGUAGES = {
+  ko: "한국어",
+  ja: "日本語",
+  en: "English"
+};
+
+const KINDS = [
+  { id: "summary", short: "Overview", render: renderOverview },
+  { id: "qa", short: "Q&A", render: renderQA },
+  { id: "coding", short: "Coding", render: renderCoding },
+  { id: "log", short: "Log", render: renderLog },
+  { id: "plan", short: "Day 06 Plan", render: renderPlan }
+];
+
+const STORAGE_KEY = "applyflow-day05-learning-archive-v1";
+
+const state = {
+  lang: "ko",
+  kind: 0,
+  checks: [false, false, false, false]
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+
+  if (saved && Array.isArray(saved.checks)) {
+    state.checks = state.checks.map(
+      (_, index) => Boolean(saved.checks[index])
+    );
+  }
+} catch {
+  // localStorage may be unavailable.
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ checks: state.checks })
+    );
+  } catch {
+    // Continue without persistent storage.
+  }
+}
+
+function updateProgress() {
+  const completed = state.checks.filter(Boolean).length;
+  const percent = completed / state.checks.length * 100;
+
+  document.getElementById("fill").style.width = `${percent}%`;
+
+  document.getElementById("progressText").textContent =
+    `${completed} / ${state.checks.length} · ${percent}%`;
+}
+
+function renderChecklist(data) {
+  document.getElementById("checklistTitle").textContent =
+    data.checklist;
+
+  document.getElementById("checks").innerHTML =
+    data.tasks.map((task, index) => `
+      <label>
+        <input
+          type="checkbox"
+          data-check="${index}"
+          ${state.checks[index] ? "checked" : ""}
+        >
+        ${E(task)}
+      </label>
+    `).join("");
+
+  document.querySelectorAll("[data-check]").forEach(input => {
+    input.addEventListener("change", () => {
+      state.checks[Number(input.dataset.check)] = input.checked;
+
+      saveProgress();
+      updateProgress();
+    });
+  });
+
+  updateProgress();
+}
+
+function render() {
+  const data = DOCUMENTS[state.lang];
+  const kind = KINDS[state.kind];
+
+  document.documentElement.lang = state.lang;
+
+  document.getElementById("testStatus").textContent = data.status;
+
+  document.getElementById("eyebrow").textContent =
+    `${state.kind === 4 ? "DAY 06" : "DAY 05"} / ${LANGUAGES[state.lang]}`;
+
+  document.getElementById("heading").textContent =
+    data.names[state.kind];
+
+  document.getElementById("subtitle").textContent =
+    state.kind === 4 ? data.nextTopic : data.topic;
+
+  document.getElementById("document").innerHTML =
+    kind.render(data);
+
+  document.getElementById("nav").innerHTML =
+    data.names.map((name, index) => `
+      <button
+        class="nav ${state.kind === index ? "active" : ""}"
+        data-nav="${index}"
+      >
+        ${String(index + 1).padStart(2, "0")} · ${E(name)}
+      </button>
+    `).join("");
+
+  document.getElementById("kinds").innerHTML =
+    KINDS.map((item, index) => `
+      <button
+        class="tab ${state.kind === index ? "active" : ""}"
+        data-kind="${index}"
+      >
+        ${String(index + 1).padStart(2, "0")}
+        / ${E(item.short)}
+      </button>
+    `).join("");
+
+  document.querySelectorAll("[data-lang]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.lang === state.lang
+    );
+  });
+
+  document.querySelectorAll("[data-nav]").forEach(button => {
+    button.onclick = () => {
+      state.kind = Number(button.dataset.nav);
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-kind]").forEach(button => {
+    button.onclick = () => {
+      state.kind = Number(button.dataset.kind);
+      render();
+    };
+  });
+
+  renderChecklist(data);
+}
+
+document.querySelectorAll("[data-lang]").forEach(button => {
+  button.onclick = () => {
+    state.lang = button.dataset.lang;
+    render();
+  };
+});
+
+render();
+
+</script>
+
+</body>
+</html>
